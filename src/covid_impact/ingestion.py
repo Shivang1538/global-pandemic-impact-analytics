@@ -42,9 +42,22 @@ def _latest_world_bank(indicator: str, start_year: int = 2019, end_year: int = 2
     payload = response.json()
     rows = payload[1]
     df = pd.DataFrame(rows)
+    # The API nests the display name inside each country object.
+    df["country"] = df["country"].str["value"].replace({
+        "United States": "US",
+        "Korea, Rep.": "South Korea",
+        "Korea, Dem. People's Rep.": "Korea, North",
+        "Congo, Dem. Rep.": "Democratic Republic of the Congo",
+        "Congo, Rep.": "Congo",
+        "Cabo Verde": "Cape Verde",
+        "Russian Federation": "Russia",
+        "Iran, Islamic Rep.": "Iran",
+        "Egypt, Arab Rep.": "Egypt",
+        "Viet Nam": "Vietnam",
+    })
     df["date"] = pd.to_numeric(df["date"], errors="coerce")
     df["value"] = pd.to_numeric(df["value"], errors="coerce")
-    df = df[df["date"].between(start_year, end_year)].dropna(subset=["value"])
+    df = df[df["date"].between(start_year, end_year)].dropna(subset=["country", "value"])
     df = df.sort_values("date").drop_duplicates("country", keep="last")
     return df[["country", "value"]].rename(columns={"country": "Country", "value": WORLD_BANK_INDICATORS[indicator]})
 
@@ -62,24 +75,6 @@ def download_world_bank(output_path: Path) -> pd.DataFrame:
 
 def load_jhu_wide(raw_dir: Path) -> pd.DataFrame:
     """Combine JHU wide files into a tidy country-date dataset."""
-    frames = {}
-    for metric in ["Confirmed", "Deaths", "Recovered"]:
-        file = raw_dir / f"{metric.lower()}_global.csv"
-        df = pd.read_csv(file)
-        date_cols = df.columns[4:]
-        df = df.groupby("Country/Region")[date_cols].sum().reset_index()
-        df = df.rename(columns={"Country/Region": "Country"})
-        frames[metric] = df
-
-    merged = frames["Confirmed"].merge(frames["Deaths"], on="Country", suffixes=("_Confirmed", "_Deaths"))
-    merged = merged.merge(frames["Recovered"], on="Country", suffixes=("", "_Recovered"))
-    date_cols = [c for c in merged.columns if c not in {"Country"}]
-
-    rows = []
-    for metric in ["Confirmed", "Deaths", "Recovered"]:
-        pass
-
-    # Re-read each source into tidy form to avoid fragile column suffix logic.
     tidy = None
     for metric in ["Confirmed", "Deaths", "Recovered"]:
         df = pd.read_csv(raw_dir / f"{metric.lower()}_global.csv")
