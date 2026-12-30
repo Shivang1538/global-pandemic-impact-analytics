@@ -2,7 +2,7 @@
 
 A reproducible data analytics project that studies how the COVID-19 pandemic evolved across countries and continents, and how outcomes varied alongside population, income, life expectancy, urbanisation and health-expenditure indicators.
 
-**Author:** Shivang Tiwari  
+**Author and publisher** · [Shivang Tiwari (@Shivang1538)](https://github.com/Shivang1538)  
 **Focus:** Data Analytics | Python | SQL-ready data | Statistical analysis | Data visualisation
 
 ## What this project does
